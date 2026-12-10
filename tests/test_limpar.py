@@ -37,3 +37,16 @@ def test_same_period_in_several_filings_keeps_the_latest_filed():
     assert len(assets) == 1
     assert assets.loc[2022, "val"] == 925
     assert assets.loc[2022, "filed"] == "2024-02-20"
+
+
+def test_quarter_reported_inside_a_10k_is_ignored():
+    # The 10-K for 2023 carries the full year (120) and the fourth quarter (35).
+    facts = load_fixture("quarter_inside_10k.json")
+    income = limpar.annual_values(facts, ["NetIncomeLoss"], over_a_year=True)
+    assert income.loc[2023, "val"] == 120
+
+
+def test_53_week_fiscal_year_still_counts_as_a_year():
+    facts = load_fixture("quarter_inside_10k.json")
+    income = limpar.annual_values(facts, ["NetIncomeLoss"], over_a_year=True)
+    assert income.loc[2022, "val"] == 100
