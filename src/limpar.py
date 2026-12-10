@@ -67,14 +67,19 @@ def summary_table(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """One row per company: its latest fiscal year."""
     rows = []
     for ticker, table in tables.items():
+        if table.empty:
+            continue
         latest = table.iloc[-1]
         rows.append({"Ticker": ticker, "Fiscal year": latest.name, **latest.to_dict()})
     return pd.DataFrame(rows).set_index("Ticker")
 
 
 def latest_source(facts: dict, metric: str) -> dict:
-    """The latest value of one metric and the filing it came from."""
+    """The latest value of one metric and the filing it came from (or None)."""
     tags, over_a_year = METRICS[metric]
-    row = annual_values(facts, tags, over_a_year).iloc[-1]
+    values = annual_values(facts, tags, over_a_year)
+    if values.empty:
+        return None
+    row = values.iloc[-1]
     return {"year": int(row.name), "value": int(row["val"]), "tag": row["tag"],
             "form": row["form"], "filed": row["filed"], "accn": row["accn"]}

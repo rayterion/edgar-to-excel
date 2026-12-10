@@ -141,3 +141,15 @@ def test_latest_source_names_the_filing_behind_a_number():
         "filed": "2025-02-20",
         "accn": "0000001234-25-000001",
     }
+
+
+def test_latest_source_is_none_when_the_metric_is_missing():
+    assert limpar.latest_source(load_fixture("assets_10k_and_10q.json"), "Revenue") is None
+
+
+def test_summary_skips_a_company_without_annual_data():
+    tables = {
+        "XMPL": limpar.annual_table(load_fixture("full_company.json")),
+        "EMPT": limpar.annual_table({"cik": 1, "facts": {}}),
+    }
+    assert list(limpar.summary_table(tables).index) == ["XMPL"]
