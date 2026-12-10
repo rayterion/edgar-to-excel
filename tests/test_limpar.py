@@ -115,3 +115,29 @@ def test_net_margin_is_empty_when_revenue_is_missing():
     table = limpar.annual_table(facts)
     assert table["Net margin"].isna().all()
     assert table["Revenue"].isna().all()
+
+
+def test_summary_has_the_latest_year_of_each_company():
+    tables = {
+        "XMPL": limpar.annual_table(load_fixture("full_company.json")),
+        "NOLB": limpar.annual_table(load_fixture("no_liabilities.json")),
+    }
+    summary = limpar.summary_table(tables)
+    assert list(summary.index) == ["XMPL", "NOLB"]
+    assert summary.index.name == "Ticker"
+    assert list(summary.columns) == ["Fiscal year"] + EXPECTED_COLUMNS
+    assert summary.loc["XMPL", "Fiscal year"] == 2024
+    assert summary.loc["XMPL", "Revenue"] == 1_500_000_000
+    assert math.isnan(summary.loc["NOLB", "Total liabilities"])
+
+
+def test_latest_source_names_the_filing_behind_a_number():
+    source = limpar.latest_source(load_fixture("full_company.json"), "Revenue")
+    assert source == {
+        "year": 2024,
+        "value": 1_500_000_000,
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "form": "10-K",
+        "filed": "2025-02-20",
+        "accn": "0000001234-25-000001",
+    }

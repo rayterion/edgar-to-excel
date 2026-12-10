@@ -61,3 +61,20 @@ def annual_table(facts: dict, years: int = YEARS) -> pd.DataFrame:
     table["Net margin"] = table["Net income"] / table["Revenue"]
     table.index.name = "Fiscal year"
     return table.tail(years)
+
+
+def summary_table(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """One row per company: its latest fiscal year."""
+    rows = []
+    for ticker, table in tables.items():
+        latest = table.iloc[-1]
+        rows.append({"Ticker": ticker, "Fiscal year": latest.name, **latest.to_dict()})
+    return pd.DataFrame(rows).set_index("Ticker")
+
+
+def latest_source(facts: dict, metric: str) -> dict:
+    """The latest value of one metric and the filing it came from."""
+    tags, over_a_year = METRICS[metric]
+    row = annual_values(facts, tags, over_a_year).iloc[-1]
+    return {"year": int(row.name), "value": int(row["val"]), "tag": row["tag"],
+            "form": row["form"], "filed": row["filed"], "accn": row["accn"]}
