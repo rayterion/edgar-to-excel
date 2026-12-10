@@ -11,6 +11,15 @@ REVENUE_TAGS = [
     "Revenues",
     "SalesRevenueNet",
 ]
+# Column name -> (tags to read, is it a total over the year?)
+# Revenue and net income cover a year; assets and liabilities are one date.
+METRICS = {
+    "Revenue": (REVENUE_TAGS, True),
+    "Net income": (["NetIncomeLoss"], True),
+    "Total assets": (["Assets"], False),
+    "Total liabilities": (["Liabilities"], False),
+}
+YEARS = 5
 ANNUAL_FORMS = ["10-K", "10-K/A"]
 COLUMNS = ["tag", "rank", "start", "end", "val", "form", "filed", "accn"]
 MIN_DAYS, MAX_DAYS = 350, 380  # a fiscal year of 52 or 53 weeks is 364 or 371 days
@@ -41,3 +50,14 @@ def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFra
     df = df.sort_values(["filed", "rank"], ascending=[True, False])
     df = df.drop_duplicates("year", keep="last")
     return df.set_index("year").sort_index()
+
+
+def annual_table(facts: dict, years: int = YEARS) -> pd.DataFrame:
+    """The last few fiscal years of one company, one column per metric."""
+    columns = {}
+    for name, (tags, over_a_year) in METRICS.items():
+        columns[name] = annual_values(facts, tags, over_a_year)["val"]
+    table = pd.DataFrame(columns).astype("float64").sort_index()
+    table["Net margin"] = table["Net income"] / table["Revenue"]
+    table.index.name = "Fiscal year"
+    return table.tail(years)

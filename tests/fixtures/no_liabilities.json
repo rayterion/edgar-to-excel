@@ -1,0 +1,18 @@
+{
+  "cik": 5678,
+  "entityName": "No Liabilities Inc",
+  "facts": {"us-gaap": {
+    "Revenues": {"units": {"USD": [
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 2000000000, "accn": "0000005678-25-000001", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-03-01"}
+    ]}},
+    "NetIncomeLoss": {"units": {"USD": [
+      {"start": "2024-01-01", "end": "2024-12-31", "val": 200000000, "accn": "0000005678-25-000001", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-03-01"}
+    ]}},
+    "Assets": {"units": {"USD": [
+      {"end": "2024-12-31", "val": 9000000000, "accn": "0000005678-25-000001", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-03-01"}
+    ]}},
+    "LiabilitiesAndStockholdersEquity": {"units": {"USD": [
+      {"end": "2024-12-31", "val": 9000000000, "accn": "0000005678-25-000001", "fy": 2024, "fp": "FY", "form": "10-K", "filed": "2025-03-01"}
+    ]}}
+  }}
+}

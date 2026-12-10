@@ -74,3 +74,44 @@ def test_two_tags_for_the_same_period_in_one_filing_pick_the_first_tag():
     assert revenue.loc[2019, "tag"] == first_tag
     reordered = limpar.annual_values(facts, ["Revenues", first_tag], over_a_year=True)
     assert reordered.loc[2019, "val"] == 777
+
+
+EXPECTED_COLUMNS = ["Revenue", "Net income", "Total assets", "Total liabilities", "Net margin"]
+
+
+def test_annual_table_has_one_column_per_metric_plus_net_margin():
+    table = limpar.annual_table(load_fixture("full_company.json"))
+    assert list(table.columns) == EXPECTED_COLUMNS
+    assert table.index.name == "Fiscal year"
+
+
+def test_annual_table_keeps_the_last_five_fiscal_years():
+    table = limpar.annual_table(load_fixture("full_company.json"))
+    assert list(table.index) == [2020, 2021, 2022, 2023, 2024]
+
+
+def test_annual_table_values_for_one_year():
+    row = limpar.annual_table(load_fixture("full_company.json")).loc[2024]
+    assert row["Revenue"] == 1_500_000_000  # not the Q4 or the 10-Q value
+    assert row["Net income"] == 300_000_000
+    assert row["Total assets"] == 6_000_000_000
+    assert row["Total liabilities"] == 3_500_000_000
+
+
+def test_net_margin_is_net_income_over_revenue():
+    table = limpar.annual_table(load_fixture("full_company.json"))
+    assert table.loc[2024, "Net margin"] == 0.2
+    assert table.loc[2023, "Net margin"] == -0.05  # a loss gives a negative margin
+
+
+def test_missing_liabilities_stay_empty_not_zero():
+    table = limpar.annual_table(load_fixture("no_liabilities.json"))
+    assert math.isnan(table.loc[2024, "Total liabilities"])
+    assert table.loc[2024, "Total assets"] == 9_000_000_000
+
+
+def test_net_margin_is_empty_when_revenue_is_missing():
+    facts = load_fixture("assets_10k_and_10q.json")  # only Assets
+    table = limpar.annual_table(facts)
+    assert table["Net margin"].isna().all()
+    assert table["Revenue"].isna().all()
