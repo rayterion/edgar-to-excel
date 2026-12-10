@@ -1,0 +1,30 @@
+import math
+
+import limpar
+from conftest import load_fixture
+
+
+def test_balance_sheet_value_comes_from_annual_reports_only():
+    facts = load_fixture("assets_10k_and_10q.json")
+    assets = limpar.annual_values(facts, ["Assets"], over_a_year=False)
+    assert assets["val"].to_dict() == {2022: 900, 2023: 1000}
+
+
+def test_annual_values_keep_the_filing_they_came_from():
+    facts = load_fixture("assets_10k_and_10q.json")
+    latest = limpar.annual_values(facts, ["Assets"], over_a_year=False).loc[2023]
+    assert latest["accn"] == "0000001234-24-000001"
+    assert latest["form"] == "10-K"
+    assert latest["filed"] == "2024-02-20"
+
+
+def test_unknown_tag_gives_empty_result():
+    facts = load_fixture("assets_10k_and_10q.json")
+    assert limpar.annual_values(facts, ["Liabilities"], over_a_year=False).empty
+
+
+def test_year_comes_from_the_end_date_not_from_fy():
+    # Both values sit in the FY2023 filing; the first is last year's comparison.
+    facts = load_fixture("fy_is_the_filing_year.json")
+    assets = limpar.annual_values(facts, ["Assets"], over_a_year=False)
+    assert assets["val"].to_dict() == {2022: 900, 2023: 1000}
