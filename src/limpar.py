@@ -4,8 +4,15 @@ Pure functions: SEC JSON in, pandas DataFrame out. No network, no files.
 """
 import pandas as pd
 
+# Companies use different tags for revenue. When one filing has several,
+# the first tag in this list wins.
+REVENUE_TAGS = [
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "Revenues",
+    "SalesRevenueNet",
+]
 ANNUAL_FORMS = ["10-K", "10-K/A"]
-COLUMNS = ["tag", "start", "end", "val", "form", "filed", "accn"]
+COLUMNS = ["tag", "rank", "start", "end", "val", "form", "filed", "accn"]
 MIN_DAYS, MAX_DAYS = 350, 380  # a fiscal year of 52 or 53 weeks is 364 or 371 days
 
 
@@ -13,9 +20,9 @@ def facts_to_frame(facts: dict, tags: list[str]) -> pd.DataFrame:
     """One row per value the company reported in USD under any of these tags."""
     us_gaap = facts.get("facts", {}).get("us-gaap", {})
     rows = []
-    for tag in tags:
+    for rank, tag in enumerate(tags):
         for entry in us_gaap.get(tag, {}).get("units", {}).get("USD", []):
-            rows.append({**entry, "tag": tag})
+            rows.append({**entry, "tag": tag, "rank": rank})
     df = pd.DataFrame(rows, columns=COLUMNS)
     df["start"] = pd.to_datetime(df["start"])  # balance sheet values have no start
     df["end"] = pd.to_datetime(df["end"])
@@ -30,5 +37,7 @@ def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFra
         days = (df["end"] - df["start"]).dt.days
         df = df[days.between(MIN_DAYS, MAX_DAYS)]
     df = df.assign(year=df["end"].dt.year)
-    df = df.sort_values("filed").drop_duplicates("year", keep="last")
+    # Latest filing wins; inside one filing, the tag with the best rank (0) wins.
+    df = df.sort_values(["filed", "rank"], ascending=[True, False])
+    df = df.drop_duplicates("year", keep="last")
     return df.set_index("year").sort_index()

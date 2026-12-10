@@ -50,3 +50,27 @@ def test_53_week_fiscal_year_still_counts_as_a_year():
     facts = load_fixture("quarter_inside_10k.json")
     income = limpar.annual_values(facts, ["NetIncomeLoss"], over_a_year=True)
     assert income.loc[2022, "val"] == 100
+
+
+def test_revenue_combines_the_different_tags_by_period():
+    facts = load_fixture("revenue_tags.json")
+    revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
+    assert revenue["val"].to_dict() == {2017: 500, 2018: 600, 2019: 700, 2020: 800}
+
+
+def test_revenue_records_which_tag_was_used():
+    facts = load_fixture("revenue_tags.json")
+    revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
+    assert revenue.loc[2017, "tag"] == "SalesRevenueNet"
+    assert revenue.loc[2020, "tag"] == "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+def test_two_tags_for_the_same_period_in_one_filing_pick_the_first_tag():
+    # 2019 appears as Revenues (777) and as RevenueFromContract... (700),
+    # both in the same filing. The order of REVENUE_TAGS decides.
+    facts = load_fixture("revenue_tags.json")
+    first_tag = limpar.REVENUE_TAGS[0]
+    revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
+    assert revenue.loc[2019, "tag"] == first_tag
+    reordered = limpar.annual_values(facts, ["Revenues", first_tag], over_a_year=True)
+    assert reordered.loc[2019, "val"] == 777
