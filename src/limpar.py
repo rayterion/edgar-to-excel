@@ -23,4 +23,5 @@ def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFra
     df = facts_to_frame(facts, tags)
     df = df[df["form"].isin(ANNUAL_FORMS)]
     df = df.assign(year=pd.to_datetime(df["end"]).dt.year)
+    df = df.sort_values("filed").drop_duplicates("year", keep="last")
     return df.set_index("year").sort_index()

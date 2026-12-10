@@ -28,3 +28,12 @@ def test_year_comes_from_the_end_date_not_from_fy():
     facts = load_fixture("fy_is_the_filing_year.json")
     assets = limpar.annual_values(facts, ["Assets"], over_a_year=False)
     assert assets["val"].to_dict() == {2022: 900, 2023: 1000}
+
+
+def test_same_period_in_several_filings_keeps_the_latest_filed():
+    # 900 (Feb 2023), amended to 910 (May 2023), restated to 925 (Feb 2024).
+    facts = load_fixture("restated_value.json")
+    assets = limpar.annual_values(facts, ["Assets"], over_a_year=False)
+    assert len(assets) == 1
+    assert assets.loc[2022, "val"] == 925
+    assert assets.loc[2022, "filed"] == "2024-02-20"
