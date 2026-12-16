@@ -19,6 +19,20 @@ METRICS = {
     "Total assets": (["Assets"], False),
     "Total liabilities": (["Liabilities"], False),
 }
+# Used to work out total liabilities for companies that do not report them.
+BOTH_SIDES_TAG = "LiabilitiesAndStockholdersEquity"
+# Whole equity (with noncontrolling interest) first; the parent's share otherwise.
+EQUITY_TAGS = [
+    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    "StockholdersEquity",
+]
+# Temporary equity is neither a liability nor part of equity: one total, or its parts.
+TEMPORARY_EQUITY_TAG = (
+    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests")
+TEMPORARY_EQUITY_PART_TAGS = [
+    "TemporaryEquityCarryingAmountAttributableToParent",
+    "RedeemableNoncontrollingInterestEquityCarryingAmount",
+]
 YEARS = 5
 ANNUAL_FORMS = ["10-K", "10-K/A"]
 COLUMNS = ["tag", "rank", "start", "end", "val", "form", "filed", "accn"]
@@ -52,12 +66,42 @@ def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFra
     return df.set_index("year").sort_index()
 
 
+def balances(facts: dict, tag: str) -> pd.Series:
+    """One balance sheet tag's year-end values, indexed by the exact date."""
+    values = annual_values(facts, [tag], over_a_year=False)
+    return values.set_index("end")["val"].astype("float64")
+
+
+def derived_liabilities(facts: dict) -> pd.Series:
+    """Liabilities by fiscal year: both sides minus equity and temporary equity.
+
+    Only values dated the same day are combined.
+    """
+    both_sides = balances(facts, BOTH_SIDES_TAG)
+    whole, parent = (balances(facts, tag) for tag in EQUITY_TAGS)
+    equity = whole.combine_first(parent)
+    to_parent, redeemable = (balances(facts, tag) for tag in TEMPORARY_EQUITY_PART_TAGS)
+    temporary = balances(facts, TEMPORARY_EQUITY_TAG).combine_first(
+        to_parent.add(redeemable, fill_value=0))
+    derived = (both_sides
+               - equity.reindex(both_sides.index)
+               - temporary.reindex(both_sides.index, fill_value=0))
+    derived.index = derived.index.year
+    return derived.dropna()
+
+
 def annual_table(facts: dict, years: int = YEARS) -> pd.DataFrame:
     """The last few fiscal years of one company, one column per metric."""
     columns = {}
     for name, (tags, over_a_year) in METRICS.items():
         columns[name] = annual_values(facts, tags, over_a_year)["val"]
     table = pd.DataFrame(columns).astype("float64").sort_index()
+    reported = table["Total liabilities"]
+    table["Total liabilities"] = reported.fillna(derived_liabilities(facts).reindex(table.index))
+    source = pd.Series(None, index=table.index, dtype="object")
+    source[table["Total liabilities"].notna()] = "derived"
+    source[reported.notna()] = "reported"
+    table.insert(table.columns.get_loc("Total liabilities") + 1, "Liabilities source", source)
     table["Net margin"] = table["Net income"] / table["Revenue"]
     table.index.name = "Fiscal year"
     return table.tail(years)

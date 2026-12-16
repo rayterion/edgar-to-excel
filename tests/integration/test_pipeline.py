@@ -38,11 +38,11 @@ def test_end_to_end_from_fixtures_to_spreadsheet(setup):
 
     xmpl = book["XMPL"]
     assert [c.value for c in xmpl["A"][1:]] == [2020, 2021, 2022, 2023, 2024]
-    assert [c.value for c in xmpl[6]] == [2024, 1500, 300, 6000, 3500, 0.2]
+    assert [c.value for c in xmpl[6]] == [2024, 1500, 300, 6000, 3500, "reported", 0.2]
 
     summary = book["Summary"]
     assert [c.value for c in summary[2]][:3] == ["XMPL", 2024, 1500]
-    assert summary["F3"].value is None  # NOLB reports no Liabilities
+    assert summary["F3"].value is None  # NOLB: nothing reported or to derive from
 
 
 def test_run_prints_where_the_latest_numbers_came_from(setup, capsys):

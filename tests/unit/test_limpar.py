@@ -76,7 +76,8 @@ def test_two_tags_for_the_same_period_in_one_filing_pick_the_first_tag():
     assert reordered.loc[2019, "val"] == 777
 
 
-EXPECTED_COLUMNS = ["Revenue", "Net income", "Total assets", "Total liabilities", "Net margin"]
+EXPECTED_COLUMNS = ["Revenue", "Net income", "Total assets", "Total liabilities",
+                    "Liabilities source", "Net margin"]
 
 
 def test_annual_table_has_one_column_per_metric_plus_net_margin():

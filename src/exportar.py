@@ -2,11 +2,16 @@
 from pathlib import Path
 
 import pandas as pd
+from openpyxl.comments import Comment
 from openpyxl.styles import Font
 
 MONEY_COLUMNS = ["Revenue", "Net income", "Total assets", "Total liabilities"]
 MILLIONS = " (USD millions)"
 NUMBER_FORMATS = {"Fiscal year": "0", "Net margin": "0.0%"}
+HEADER_NOTES = {
+    "Liabilities source": "derived = calculated, not reported by the company: total liabilities "
+                          "and equity, minus equity, minus temporary equity.",
+}
 
 
 def in_millions(table: pd.DataFrame) -> pd.DataFrame:
@@ -17,12 +22,14 @@ def in_millions(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def style_sheet(sheet) -> None:
-    """Bold frozen header, readable numbers, columns wide enough to read."""
+    """Bold frozen header, readable numbers, columns wide enough, notes on headers."""
     sheet.freeze_panes = "A2"
     for column in sheet.iter_cols():
         header = column[0]
         header.font = Font(bold=True)
         title = str(header.value)
+        if title in HEADER_NOTES:
+            header.comment = Comment(HEADER_NOTES[title], "edgar-to-excel")
         number_format = "#,##0" if title.endswith(MILLIONS) else NUMBER_FORMATS.get(title, "General")
         for cell in column[1:]:
             cell.number_format = number_format

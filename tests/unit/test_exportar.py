@@ -14,6 +14,7 @@ def company_table(liabilities=3_500_000_000.0):
             "Net income": [-70_000_000.0, 300_000_000.0],
             "Total assets": [5_800_000_000.0, 6_000_000_000.0],
             "Total liabilities": [3_400_000_000.0, liabilities],
+            "Liabilities source": ["reported", None if math.isnan(liabilities) else "derived"],
             "Net margin": [-0.05, 0.2],
         },
         index=pd.Index([2023, 2024], name="Fiscal year"),
@@ -53,6 +54,7 @@ def test_headers_label_the_unit(workbook):
         "Net income (USD millions)",
         "Total assets (USD millions)",
         "Total liabilities (USD millions)",
+        "Liabilities source",
         "Net margin",
     ]
     assert headers(workbook["Summary"])[:2] == ["Ticker", "Fiscal year"]
@@ -95,6 +97,24 @@ def test_missing_value_is_an_empty_cell(workbook):
     sheet = workbook["NOLB"]
     cell = sheet.cell(row=3, column=column_of(sheet, "Total liabilities (USD millions)"))
     assert cell.value is None
+
+
+def test_derived_liabilities_are_labelled_in_the_cell(workbook):
+    sheet = workbook["XMPL"]
+    column = column_of(sheet, "Liabilities source")
+    assert sheet.cell(row=2, column=column).value == "reported"
+    assert sheet.cell(row=3, column=column).value == "derived"
+
+
+def test_missing_liabilities_have_no_label(workbook):
+    sheet = workbook["NOLB"]
+    assert sheet.cell(row=3, column=column_of(sheet, "Liabilities source")).value is None
+
+
+def test_the_label_header_explains_what_derived_means(workbook):
+    for sheet in workbook.worksheets:
+        note = sheet.cell(row=1, column=column_of(sheet, "Liabilities source")).comment
+        assert "not reported by the company" in note.text
 
 
 def test_input_tables_are_not_changed(tmp_path):
