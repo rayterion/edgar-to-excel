@@ -55,7 +55,7 @@ def test_53_week_fiscal_year_still_counts_as_a_year():
 def test_revenue_combines_the_different_tags_by_period():
     facts = load_fixture("revenue_tags.json")
     revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
-    assert revenue["val"].to_dict() == {2017: 500, 2018: 600, 2019: 700, 2020: 800}
+    assert revenue["val"].to_dict() == {2017: 500, 2018: 600, 2019: 777, 2020: 800}
 
 
 def test_revenue_records_which_tag_was_used():
@@ -65,15 +65,28 @@ def test_revenue_records_which_tag_was_used():
     assert revenue.loc[2020, "tag"] == "RevenueFromContractWithCustomerExcludingAssessedTax"
 
 
-def test_two_tags_for_the_same_period_in_one_filing_pick_the_first_tag():
-    # 2019 appears as Revenues (777) and as RevenueFromContract... (700),
-    # both in the same filing. The order of REVENUE_TAGS decides.
+def test_total_revenues_wins_over_a_narrower_tag_in_the_same_filing():
+    # 2019 appears as Revenues (777, the total) and as RevenueFromContract...
+    # (700, only the sales from customer contracts), both in the same filing.
     facts = load_fixture("revenue_tags.json")
-    first_tag = limpar.REVENUE_TAGS[0]
     revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
-    assert revenue.loc[2019, "tag"] == first_tag
-    reordered = limpar.annual_values(facts, ["Revenues", first_tag], over_a_year=True)
-    assert reordered.loc[2019, "val"] == 777
+    assert revenue.loc[2019, "val"] == 777
+    assert revenue.loc[2019, "tag"] == "Revenues"
+
+
+def test_a_newer_filing_still_beats_the_tag_order():
+    # Restated later under the narrower tag: the latest filing wins first.
+    def entry(val, filed):
+        return {"start": "2019-01-01", "end": "2019-12-31", "val": val,
+                "filed": filed, "form": "10-K", "accn": filed}
+
+    facts = {"facts": {"us-gaap": {
+        "Revenues": {"units": {"USD": [entry(700, "2020-02-20")]}},
+        "RevenueFromContractWithCustomerExcludingAssessedTax":
+            {"units": {"USD": [entry(720, "2021-02-20")]}},
+    }}}
+    revenue = limpar.annual_values(facts, limpar.REVENUE_TAGS, over_a_year=True)
+    assert revenue.loc[2019, "val"] == 720
 
 
 EXPECTED_COLUMNS = ["Revenue", "Net income", "Total assets", "Total liabilities",

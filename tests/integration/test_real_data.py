@@ -11,12 +11,6 @@ from real_data import COMPANIES
 MILLION = 1_000_000
 
 
-# Walmart files both "Revenues" (the total) and "RevenueFromContract..." (net
-# sales, without membership and other income). The tag order picks the smaller one.
-WALMART_PARTIAL_REVENUE = pytest.mark.xfail(
-    strict=True, reason="decision 5 open question: tag order picks part of Walmart's revenue")
-
-
 def table_of(facts):
     return limpar.annual_table(facts, years=20)
 
@@ -45,15 +39,14 @@ def test_net_income_matches_the_10k(facts_of, ticker, year, net_income):
     ("AAPL", 2024, 391_035),
     ("MSFT", 2024, 245_122),
     ("KO", 2024, 47_061),
-    pytest.param("WMT", 2025, 680_985, marks=WALMART_PARTIAL_REVENUE),
+    ("WMT", 2025, 680_985),  # total, including membership and other income
     ("HD", 2025, 159_514),
 ])
 def test_revenue_is_the_total_on_the_10k(facts_of, ticker, year, total_revenue):
     assert table_of(facts_of(ticker)).loc[year, "Revenue"] == total_revenue * MILLION
 
 
-@pytest.mark.parametrize("ticker", [
-    "AAPL", "MSFT", "KO", pytest.param("WMT", marks=WALMART_PARTIAL_REVENUE), "HD"])
+@pytest.mark.parametrize("ticker", COMPANIES)
 def test_no_other_revenue_tag_in_the_same_filing_is_larger(facts_of, ticker):
     """A larger one would mean we picked only part of the revenue."""
     facts = facts_of(ticker)

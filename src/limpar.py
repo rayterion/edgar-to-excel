@@ -5,10 +5,11 @@ Pure functions: SEC JSON in, pandas DataFrame out. No network, no files.
 import pandas as pd
 
 # Companies use different tags for revenue. When one filing has several,
-# the first tag in this list wins.
+# the first tag in this list wins. "Revenues" is the total; "RevenueFromContract..."
+# can be only part of it (Walmart leaves membership and other income out).
 REVENUE_TAGS = [
-    "RevenueFromContractWithCustomerExcludingAssessedTax",
     "Revenues",
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
     "SalesRevenueNet",
 ]
 # Column name -> (tags to read, is it a total over the year?)

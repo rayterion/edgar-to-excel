@@ -36,5 +36,5 @@ Refresh them with `.venv/bin/python scripts/record_responses.py`.
 - **Total liabilities:** some companies do not report it. It is then calculated as
   liabilities and equity, minus equity, minus temporary equity, and the
   "Liabilities source" column says `derived`.
-- **Known gap:** when a filing has both total revenue and a narrower revenue
-  figure (Walmart does), the narrower one is currently picked.
+- **Revenue:** the latest filing wins. When it has both total revenue and a
+  narrower figure (Walmart does), the total is used.
