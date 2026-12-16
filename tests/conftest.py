@@ -1,32 +1,27 @@
-import json
-from pathlib import Path
-
 import httpx
 import pytest
 
 import coletar
 
-FIXTURES = Path(__file__).parent / "fixtures"
 
-
-def load_fixture(name):
-    return json.loads((FIXTURES / name).read_text())
+def on_the_network(request) -> bool:
+    return request.node.get_closest_marker("network") is not None
 
 
 @pytest.fixture(autouse=True)
-def no_pause(monkeypatch):
-    """Tests never hit the network, so they do not need the rate-limit pause."""
-    monkeypatch.setattr(coletar, "PAUSE_SECONDS", 0)
+def block_network(request, monkeypatch):
+    """Only tests marked 'network' may open a real connection."""
+    if on_the_network(request):
+        return
+
+    def refuse(transport, outgoing):
+        raise RuntimeError(f"This test is offline but tried to reach {outgoing.url}")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
 
 
-def fake_client(routes, requests_seen=None):
-    """An httpx.Client that answers from a {url: (status, fixture name)} dict."""
-    def answer(request):
-        if requests_seen is not None:
-            requests_seen.append(request)
-        status, fixture = routes.get(str(request.url), (404, None))
-        body = load_fixture(fixture) if fixture else {}
-        return httpx.Response(status, json=body)
-
-    return httpx.Client(transport=httpx.MockTransport(answer),
-                        headers={"User-Agent": "Test Agent test@example.org"})
+@pytest.fixture(autouse=True)
+def no_pause(request, monkeypatch):
+    """Offline tests do not need the pause that keeps us polite with the SEC."""
+    if not on_the_network(request):
+        monkeypatch.setattr(coletar, "PAUSE_SECONDS", 0)

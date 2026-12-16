@@ -3,7 +3,7 @@ import pytest
 
 import coletar
 import main
-from conftest import fake_client
+from helpers import fake_client
 
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
 ROUTES = {

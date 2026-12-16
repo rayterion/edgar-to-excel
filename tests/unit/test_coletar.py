@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 import coletar
-from conftest import fake_client
+from helpers import fake_client
 
 
 def test_user_agent_is_read_from_the_environment(monkeypatch):
