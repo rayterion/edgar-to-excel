@@ -18,13 +18,21 @@ class EdgarError(Exception):
 
 
 def read_user_agent() -> str:
-    """Return the User-Agent the SEC asks for (a name and an email)."""
+    """Return the User-Agent from SEC_USER_AGENT (a name and an email)."""
     agent = os.environ.get("SEC_USER_AGENT", "").strip()
     if not agent:
         raise EdgarError("SEC_USER_AGENT is missing. Copy .env.example to .env "
-                         "and put your name and email in it.")
+                         "and put your name and email in it, or pass --user-agent.")
+    return check_user_agent(agent, "SEC_USER_AGENT in .env")
+
+
+def check_user_agent(agent: str, source: str) -> str:
+    """Return the User-Agent, or explain what is wrong with the one from `source`."""
+    agent = agent.strip()
+    if not agent:
+        raise EdgarError(f"{source} is empty. Give your name and email.")
     if PLACEHOLDER in agent:
-        raise EdgarError("SEC_USER_AGENT in .env is still the placeholder. "
+        raise EdgarError(f"{source} is still the placeholder. "
                          "Replace it with your name and email.")
     return agent
 
@@ -42,7 +50,7 @@ def get_json(client: httpx.Client, url: str) -> dict:
         response.raise_for_status()
     except httpx.HTTPStatusError as error:
         status = error.response.status_code
-        hint = ". The SEC refuses unknown clients: check the User-Agent in .env" if status == 403 else ""
+        hint = ". The SEC refuses unknown clients: check the User-Agent (.env or --user-agent)" if status == 403 else ""
         raise EdgarError(f"SEC answered {status} for {url}{hint}") from error
     except httpx.HTTPError as error:
         raise EdgarError(f"Could not reach {url}: {error}") from error

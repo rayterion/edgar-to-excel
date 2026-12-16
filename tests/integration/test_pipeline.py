@@ -94,3 +94,56 @@ def test_http_error_exits_with_error(setup, monkeypatch, capsys):
     monkeypatch.setattr(coletar, "make_client", lambda agent: fake_client(broken))
     assert main.main(["XMPL"]) == 1
     assert "SEC answered 500" in capsys.readouterr().err
+
+
+FLAG_AGENT = "Flag Person flag@company.com"
+
+
+@pytest.fixture
+def agents(setup, monkeypatch):
+    """The User-Agent each client was built with."""
+    built = []
+
+    def make_client(agent):
+        built.append(agent)
+        return fake_client(ROUTES)
+
+    monkeypatch.setattr(coletar, "make_client", make_client)
+    return built
+
+
+@pytest.mark.parametrize("args", [
+    ["--user-agent", FLAG_AGENT, "XMPL", "NOLB"],
+    ["XMPL", "NOLB", "--user-agent", FLAG_AGENT],
+    ["XMPL", f"--user-agent={FLAG_AGENT}", "NOLB"],
+])
+def test_flag_is_used_wherever_it_appears(setup, agents, args):
+    tmp_path, _ = setup  # the environment holds a different agent
+    assert main.main(args) == 0
+    assert agents == [FLAG_AGENT]
+    book = openpyxl.load_workbook(tmp_path / "saida" / "exemplo.xlsx")
+    assert book.sheetnames == ["Summary", "XMPL", "NOLB"]
+
+
+def test_without_the_flag_the_environment_agent_is_used(agents):
+    assert main.main(["XMPL"]) == 0
+    assert agents == ["Test Agent test@example.org"]
+
+
+def test_bad_flag_stops_before_any_request(agents, capsys):
+    assert main.main(["XMPL", "--user-agent", ""]) == 1
+    assert "--user-agent is empty" in capsys.readouterr().err
+    assert agents == []
+
+
+def test_flag_without_a_value_is_a_usage_error(setup, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        main.main(["XMPL", "--user-agent"])
+    assert stopped.value.code == 2
+    assert "--user-agent" in capsys.readouterr().err
+
+
+def test_flag_alone_without_tickers_prints_usage(agents, capsys):
+    assert main.main(["--user-agent", FLAG_AGENT]) == 2
+    assert "Usage" in capsys.readouterr().err
+    assert agents == []
