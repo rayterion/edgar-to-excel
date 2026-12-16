@@ -2,6 +2,21 @@ import httpx
 import pytest
 
 import coletar
+import main
+
+
+def pytest_addoption(parser):
+    parser.addoption("--user-agent", default=None,
+                     help="name and email for the live tests; .env is then ignored")
+
+
+@pytest.fixture(scope="session")
+def user_agent(request):
+    """Same rule as the program: --user-agent if given, otherwise .env."""
+    try:
+        return main.resolve_user_agent(request.config.getoption("--user-agent"))
+    except coletar.EdgarError as error:
+        pytest.fail(f"Live tests need a User-Agent. {error}", pytrace=False)
 
 
 def on_the_network(request) -> bool:

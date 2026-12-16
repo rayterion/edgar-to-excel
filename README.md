@@ -9,4 +9,32 @@
 ## How to run
 1. `python3 -m venv .venv` and activate it
 2. `pip install -r requirements.txt`
-3. Copy `.env.example` to `.env` and fill in the values
+3. Tell the SEC who you are (name and email), in one of two ways:
+   - copy `.env.example` to `.env` and fill it in, or
+   - pass `--user-agent "Your Name you@domain.com"`. `.env` is then ignored.
+     The value stays in your shell history.
+4. `.venv/bin/python src/main.py AAPL MSFT KO`
+
+The spreadsheet is written to `saida/exemplo.xlsx`.
+
+## Tests
+`pip install -r requirements-dev.txt`, then:
+
+| Command | What runs | Network |
+|---|---|---|
+| `.venv/bin/python -m pytest` | Everything that works offline | No |
+| `./scripts/test-unit.sh` | Unit tests, one module at a time | No |
+| `./scripts/test-integration.sh` | Integration and end-to-end tests, on recorded and live SEC data | Yes |
+
+The live tests read the User-Agent the same way the program does, so
+`./scripts/test-integration.sh --user-agent "..."` works too.
+
+`tests/recorded/` holds real SEC responses, cut down to what the program reads.
+Refresh them with `.venv/bin/python scripts/record_responses.py`.
+
+## Notes on the numbers
+- **Total liabilities:** some companies do not report it. It is then calculated as
+  liabilities and equity, minus equity, minus temporary equity, and the
+  "Liabilities source" column says `derived`.
+- **Known gap:** when a filing has both total revenue and a narrower revenue
+  figure (Walmart does), the narrower one is currently picked.
