@@ -29,7 +29,7 @@ def test_five_complete_consecutive_years(facts_of, ticker):
     ("MSFT", 2024, 88_136),
     ("KO", 2024, 10_631),
     ("WMT", 2025, 19_436),
-    ("HD", 2025, 14_806),  # the year ended February 2, 2025
+    ("HD", 2024, 14_806),  # the year ended February 2, 2025
 ])
 def test_net_income_matches_the_10k(facts_of, ticker, year, net_income):
     assert table_of(facts_of(ticker)).loc[year, "Net income"] == net_income * MILLION
@@ -40,7 +40,7 @@ def test_net_income_matches_the_10k(facts_of, ticker, year, net_income):
     ("MSFT", 2024, 245_122),
     ("KO", 2024, 47_061),
     ("WMT", 2025, 680_985),  # total, including membership and other income
-    ("HD", 2025, 159_514),
+    ("HD", 2024, 159_514),
 ])
 def test_revenue_is_the_total_on_the_10k(facts_of, ticker, year, total_revenue):
     assert table_of(facts_of(ticker)).loc[year, "Revenue"] == total_revenue * MILLION
@@ -84,3 +84,18 @@ def test_derived_liabilities_equal_the_lines_of_the_balance_sheet(
     row = table_of(facts_of(ticker)).loc[year]
     assert row["Total liabilities"] == sum(balance_sheet_lines) * MILLION
     assert row["Liabilities source"] == "derived"
+
+
+@pytest.mark.parametrize("ticker, ended, fiscal_year", [
+    ("AAPL", "2025-09-27", 2025),
+    ("MSFT", "2025-06-30", 2025),
+    ("WMT", "2025-01-31", 2025),  # named by the year it ends in
+    ("CRM", "2025-01-31", 2025),
+    ("HD", "2025-02-02", 2024),   # named by the year it starts in
+    ("KR", "2025-02-01", 2024),   # its own 10-K is mistyped as 2025
+    ("JNJ", "2023-01-01", 2022),  # ends in the first week of January
+    ("JNJ", "2023-12-31", 2023),
+])
+def test_fiscal_year_is_the_companys_own_name(facts_of, ticker, ended, fiscal_year):
+    values = limpar.annual_values(facts_of(ticker), ["Assets"], over_a_year=False)
+    assert values.loc[fiscal_year, "end"] == pd.Timestamp(ended)

@@ -18,7 +18,7 @@ import limpar  # noqa: E402
 import main  # noqa: E402
 
 RECORDED = PROJECT / "tests" / "recorded"
-TICKERS = ["AAPL", "MSFT", "KO", "WMT", "HD"]
+TICKERS = ["AAPL", "MSFT", "KO", "WMT", "HD", "JNJ", "KR", "CRM"]
 OLDEST_END = "2018-01-01"  # older values never reach the five-year table
 
 

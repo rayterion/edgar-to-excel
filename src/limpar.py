@@ -36,8 +36,12 @@ TEMPORARY_EQUITY_PART_TAGS = [
 ]
 YEARS = 5
 ANNUAL_FORMS = ["10-K", "10-K/A"]
-COLUMNS = ["tag", "rank", "start", "end", "val", "form", "filed", "accn"]
+COLUMNS = ["tag", "rank", "start", "end", "val", "form", "filed", "accn", "fy"]
 MIN_DAYS, MAX_DAYS = 350, 380  # a fiscal year of 52 or 53 weeks is 364 or 371 days
+# Totals every 10-K reports for its own year; they show which period a filing is about.
+STATEMENT_TAGS = ["Assets", BOTH_SIDES_TAG, "NetIncomeLoss", *REVENUE_TAGS]
+# A 52/53-week year can end in the first days of January; it belongs to the year before.
+ONE_WEEK = pd.Timedelta(days=7)
 
 
 def facts_to_frame(facts: dict, tags: list[str]) -> pd.DataFrame:
@@ -53,6 +57,29 @@ def facts_to_frame(facts: dict, tags: list[str]) -> pd.DataFrame:
     return df
 
 
+def calendar_years(ends) -> pd.Index:
+    """The calendar year each of these period end dates belongs to."""
+    return pd.DatetimeIndex(ends - ONE_WEEK).year
+
+
+def fiscal_year_offset(facts: dict) -> int:
+    """How the company names fiscal years: 0 by the year they end in, -1 by the one before.
+
+    Each 10-K says which fiscal year it is about ("fy"). Filers sometimes mistype
+    it, so the answer that most 10-Ks agree on is used.
+    """
+    df = facts_to_frame(facts, STATEMENT_TAGS)
+    df = df[df["form"].isin(ANNUAL_FORMS)]
+    # A filing's own period is its latest one; the earlier ones are comparisons.
+    own = df.sort_values("end").groupby("accn").tail(1)
+    own = own.sort_values("filed").drop_duplicates("end")  # originals, not amendments
+    own = own.sort_values("end", ascending=False)
+    offsets = pd.to_numeric(own["fy"]) - calendar_years(own["end"])  # NaN without fy
+    offsets = [int(offset) for offset in offsets if offset in (0, -1)]
+    # Newest first, so that the newest filing wins a tie.
+    return max(offsets, key=offsets.count, default=0)
+
+
 def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFrame:
     """One row per fiscal year, with the value and the filing it came from."""
     df = facts_to_frame(facts, tags)
@@ -60,7 +87,7 @@ def annual_values(facts: dict, tags: list[str], over_a_year: bool) -> pd.DataFra
     if over_a_year:
         days = (df["end"] - df["start"]).dt.days
         df = df[days.between(MIN_DAYS, MAX_DAYS)]
-    df = df.assign(year=df["end"].dt.year)
+    df = df.assign(year=calendar_years(df["end"]) + fiscal_year_offset(facts))
     # Latest filing wins; inside one filing, the tag with the best rank (0) wins.
     df = df.sort_values(["filed", "rank"], ascending=[True, False])
     df = df.drop_duplicates("year", keep="last")
@@ -87,7 +114,7 @@ def derived_liabilities(facts: dict) -> pd.Series:
     derived = (both_sides
                - equity.reindex(both_sides.index)
                - temporary.reindex(both_sides.index, fill_value=0))
-    derived.index = derived.index.year
+    derived.index = calendar_years(derived.index) + fiscal_year_offset(facts)
     return derived.dropna()
 
 

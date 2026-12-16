@@ -36,5 +36,7 @@ Refresh them with `.venv/bin/python scripts/record_responses.py`.
 - **Total liabilities:** some companies do not report it. It is then calculated as
   liabilities and equity, minus equity, minus temporary equity, and the
   "Liabilities source" column says `derived`.
+- **Fiscal year:** named the way the company names it, judged by what most of
+  its 10-Ks say (Home Depot's year ended February 2025 is 2024).
 - **Revenue:** the latest filing wins. When it has both total revenue and a
   narrower figure (Walmart does), the total is used.

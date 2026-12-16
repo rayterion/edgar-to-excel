@@ -23,7 +23,7 @@ def test_unknown_tag_gives_empty_result():
     assert limpar.annual_values(facts, ["Liabilities"], over_a_year=False).empty
 
 
-def test_year_comes_from_the_end_date_not_from_fy():
+def test_comparisons_are_not_labelled_with_the_filings_year():
     # Both values sit in the FY2023 filing; the first is last year's comparison.
     facts = load_fixture("fy_is_the_filing_year.json")
     assets = limpar.annual_values(facts, ["Assets"], over_a_year=False)
